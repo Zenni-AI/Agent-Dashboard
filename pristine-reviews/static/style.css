@@ -50,3 +50,6 @@ label{display:block;font-weight:600;margin-bottom:.25rem}
 input,select,textarea{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid #6b8288;border-radius:.4rem;padding:.65rem .75rem}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
 button{font:inherit;border:0;cursor:pointer}
+.panel{background:#fff;color:var(--ink);padding:1.5rem;border-radius:.5rem}
+.panel h2{font-size:1.4rem;margin:0}
+.panel form{margin:1rem 0 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));align-items:end}

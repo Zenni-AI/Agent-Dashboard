@@ -18,9 +18,5 @@
   ],
   "leaveReviewUrl": "https://example.com/write-a-review",
   "showsEveryReview": true,
-  "areasServed": [
-    "Your City",
-    "Next Town"
-  ],
   "quoteFormUrl": "https://example.com/form"
 }

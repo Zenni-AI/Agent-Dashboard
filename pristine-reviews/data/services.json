@@ -3,39 +3,156 @@
     "name": "Commercial Softwashing",
     "pitch": "Low-pressure exterior cleaning for storefronts, offices, apartment communities, HOAs and other commercial buildings.",
     "sections": [
-      { "heading": "What soft washing is", "text": "Soft washing cleans a building with low water pressure and a cleaning solution, usually bleach-based, that kills algae, mold and mildew. The solution does the work, so the surface isn't blasted. Standard pressure washing relies on force, which suits bare concrete but can scar softer materials or push water behind siding." },
-      { "heading": "Where it fits on a commercial property", "text": "It is commonly used on stucco, EIFS, painted surfaces, vinyl and metal siding, and many roofs. Green or black staining on shaded walls is a typical sign that a building needs it. Rust, oil and mineral stains need different treatment, so point those out when you ask for a quote." },
-      { "heading": "What affects the price", "text": "The main factors are the size and height of the building, whether a lift is needed, the surface material, how heavy the growth is, water access, and whether work has to happen outside business hours. Several buildings on one site, or a repeat schedule, will also change the quote." }
+      {
+        "heading": "What soft washing is",
+        "text": "Soft washing cleans a building with low water pressure and a cleaning solution, usually bleach-based, that kills algae, mold and mildew. The solution does the work, so the surface isn't blasted. Standard pressure washing relies on force, which suits bare concrete but can scar softer materials or push water behind siding."
+      },
+      {
+        "heading": "Where it fits on a commercial property",
+        "text": "It is commonly used on stucco, EIFS, painted surfaces, vinyl and metal siding, and many roofs. Green or black staining on shaded walls is a typical sign that a building needs it. Rust, oil and mineral stains need different treatment, so point those out when you ask for a quote."
+      },
+      {
+        "heading": "What affects the price",
+        "text": "The main factors are the size and height of the building, whether a lift is needed, the surface material, how heavy the growth is, water access, and whether work has to happen outside business hours. Several buildings on one site, or a repeat schedule, will also change the quote."
+      }
     ],
     "questions": [
-      { "q": "What should I ask any contractor before hiring?", "a": "Ask for a certificate of insurance, how they will protect landscaping, and how they will handle runoff. Rules on wash water entering storm drains vary by location and can apply to the property as well as the contractor." },
-      { "q": "What helps you quote faster?", "a": "The property address, the number of buildings and stories, a few photos of the staining, and any hours when work can't take place." }
+      {
+        "q": "What should I ask any contractor before hiring?",
+        "a": "Ask for a certificate of insurance, how they will protect landscaping, and how they will handle runoff. Rules on wash water entering storm drains vary by location and can apply to the property as well as the contractor."
+      },
+      {
+        "q": "What helps you quote faster?",
+        "a": "The property address, the number of buildings and stories, a few photos of the staining, and any hours when work can't take place."
+      }
+    ],
+    "formFields": [
+      {
+        "name": "property_name",
+        "label": "Business or property name"
+      },
+      {
+        "name": "property_type",
+        "label": "Type of property",
+        "options": [
+          "Office or retail",
+          "Apartments or condos",
+          "HOA",
+          "Restaurant or hotel",
+          "Warehouse or industrial",
+          "Other"
+        ]
+      },
+      {
+        "name": "stories",
+        "label": "Tallest building",
+        "options": [
+          "1 story",
+          "2 stories",
+          "3 stories",
+          "4 or more stories"
+        ]
+      }
     ]
   },
   {
     "name": "Permanent Lighting",
     "pitch": "LED lighting fixed along the roofline and left up all year, for homes and businesses.",
     "sections": [
-      { "heading": "What permanent lighting is", "text": "Permanent lighting is a run of small LED lights mounted along the eaves or roofline, usually in a track colored to blend with the trim. Most systems are controlled from a phone app, so the same lights can be a soft white on ordinary evenings and change color for holidays, game days or events." },
-      { "heading": "Permanent or seasonal lights", "text": "Seasonal lights cost less up front, but they have to be put up, taken down and stored every year. Permanent lights cost more at the start and remove that yearly job. They make the most sense if you decorate every year or want everyday accent lighting too." },
-      { "heading": "What affects the price", "text": "The biggest factor is the length of roofline being lit. Height, the number of peaks and corners, how easily power can be reached, and the lighting system chosen all matter too." }
+      {
+        "heading": "What permanent lighting is",
+        "text": "Permanent lighting is a run of small LED lights mounted along the eaves or roofline, usually in a track colored to blend with the trim. Most systems are controlled from a phone app, so the same lights can be a soft white on ordinary evenings and change color for holidays, game days or events."
+      },
+      {
+        "heading": "Permanent or seasonal lights",
+        "text": "Seasonal lights cost less up front, but they have to be put up, taken down and stored every year. Permanent lights cost more at the start and remove that yearly job. They make the most sense if you decorate every year or want everyday accent lighting too."
+      },
+      {
+        "heading": "What affects the price",
+        "text": "The biggest factor is the length of roofline being lit. Height, the number of peaks and corners, how easily power can be reached, and the lighting system chosen all matter too."
+      }
     ],
     "questions": [
-      { "q": "Do I need HOA approval?", "a": "Possibly. Many associations have rules on exterior lighting, so check yours before booking an installation." },
-      { "q": "What should I ask about the warranty?", "a": "Ask what is covered for the lights, the controller and the labor, how long each lasts, and who comes out if a section stops working." }
+      {
+        "q": "Do I need HOA approval?",
+        "a": "Possibly. Many associations have rules on exterior lighting, so check yours before booking an installation."
+      },
+      {
+        "q": "What should I ask about the warranty?",
+        "a": "Ask what is covered for the lights, the controller and the labor, how long each lasts, and who comes out if a section stops working."
+      }
+    ],
+    "formFields": [
+      {
+        "name": "property_type",
+        "label": "Type of property",
+        "options": [
+          "Home",
+          "Business",
+          "HOA or community"
+        ]
+      },
+      {
+        "name": "area",
+        "label": "What to light",
+        "options": [
+          "Front only",
+          "Front and sides",
+          "Whole roofline",
+          "Not sure yet"
+        ]
+      }
     ]
   },
   {
     "name": "Paver Restoration",
     "pitch": "Cleaning, re-sanding and sealing for tired paver driveways, patios, walkways and pool decks.",
     "sections": [
-      { "heading": "What paver restoration involves", "text": "A restoration usually means deep cleaning the pavers, clearing weeds and failed sand from the joints, refilling the joints with new sand, and sealing the surface if you want it. Sunken or loose areas should be lifted and re-leveled before the new sand goes in." },
-      { "heading": "Signs your pavers need it", "text": "Look for weeds or ants in the joints, missing sand, pavers that rock or have sunk, faded color, a white chalky film, or old sealer that has turned cloudy or is peeling. If the pavers themselves are sound, restoring them is often an alternative to replacing them." },
-      { "heading": "What affects the price", "text": "The main factors are the square footage, how much re-leveling is needed, the condition of the joints, and whether old sealer has to be stripped first. The type of sealer and finish also makes a difference." }
+      {
+        "heading": "What paver restoration involves",
+        "text": "A restoration usually means deep cleaning the pavers, clearing weeds and failed sand from the joints, refilling the joints with new sand, and sealing the surface if you want it. Sunken or loose areas should be lifted and re-leveled before the new sand goes in."
+      },
+      {
+        "heading": "Signs your pavers need it",
+        "text": "Look for weeds or ants in the joints, missing sand, pavers that rock or have sunk, faded color, a white chalky film, or old sealer that has turned cloudy or is peeling. If the pavers themselves are sound, restoring them is often an alternative to replacing them."
+      },
+      {
+        "heading": "What affects the price",
+        "text": "The main factors are the square footage, how much re-leveling is needed, the condition of the joints, and whether old sealer has to be stripped first. The type of sealer and finish also makes a difference."
+      }
     ],
     "questions": [
-      { "q": "Do pavers have to be sealed?", "a": "No. Sealing is optional. It can deepen the color, help resist stains and help hold joint sand in place, but it wears and needs to be redone over time." },
-      { "q": "Why does the weather matter?", "a": "Pavers generally need to be dry before sealing, and rain too soon afterward can spoil the finish. Expect the schedule to move if rain is forecast." }
+      {
+        "q": "Do pavers have to be sealed?",
+        "a": "No. Sealing is optional. It can deepen the color, help resist stains and help hold joint sand in place, but it wears and needs to be redone over time."
+      },
+      {
+        "q": "Why does the weather matter?",
+        "a": "Pavers generally need to be dry before sealing, and rain too soon afterward can spoil the finish. Expect the schedule to move if rain is forecast."
+      }
+    ],
+    "formFields": [
+      {
+        "name": "area",
+        "label": "What needs restoring",
+        "options": [
+          "Driveway",
+          "Patio or walkway",
+          "Pool deck",
+          "Several areas"
+        ]
+      },
+      {
+        "name": "size",
+        "label": "Rough size",
+        "options": [
+          "Under 500 sq ft",
+          "500 to 1,000 sq ft",
+          "1,000 to 2,000 sq ft",
+          "Over 2,000 sq ft",
+          "Not sure"
+        ]
+      }
     ]
   }
 ]

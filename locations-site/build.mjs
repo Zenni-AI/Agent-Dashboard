@@ -13,7 +13,9 @@ const biz = load(preview ? 'sample-business.json' : 'business.json');
 const reviews = load('reviews.json');
 const offered = load('services.json');
 
-const counties = load('locations.json').map((c) => ({ ...c, towns: (c.towns || []).map((t) => (typeof t === 'string' ? { name: t } : t)) }));
+// Only the counties named in liveCounties are published; the rest wait in locations.json.
+const allCounties = load('locations.json');
+const counties = allCounties.filter((c) => biz.liveCounties.includes(c.county)).map((c) => ({ ...c, towns: (c.towns || []).map((t) => (typeof t === 'string' ? { name: t } : t)) }));
 
 const isUrl = (s) => /^https?:\/\/\S+$/.test(s);
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
@@ -32,7 +34,8 @@ reviews.forEach((r, i) => {
   if (r.service && !serviceNames.includes(r.service)) problems.push(`${at}: service "${r.service}" is not in services.json`);
   if (r.sourceUrl && !isUrl(r.sourceUrl)) problems.push(`${at}: sourceUrl must start with https://`);
 });
-if (!counties.length) problems.push('locations.json: no counties yet');
+if (!counties.length) problems.push('business.json: liveCounties is empty');
+for (const n of biz.liveCounties) if (!allCounties.some((c) => c.county === n)) problems.push(`business.json: liveCounties has "${n}", which is not in locations.json`);
 const townCount = {};
 for (const t of counties.flatMap((c) => c.towns)) townCount[t.name] = (townCount[t.name] || 0) + 1;
 const seen = new Set();

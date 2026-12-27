@@ -15,5 +15,8 @@
   "showsEveryReview": false,
   "quoteFormUrl": "",
   "headline": "Commercial softwashing, permanent lighting and paver restoration",
-  "areaName": "Central and South Jersey"
+  "areaName": "Burlington County, NJ",
+  "liveCounties": [
+    "Burlington County"
+  ]
 }

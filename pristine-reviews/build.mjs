@@ -11,8 +11,9 @@ const out = join(root, preview ? 'preview' : 'dist');
 const load = (f) => JSON.parse(readFileSync(join(root, 'data', (preview ? 'sample-' : '') + f), 'utf8'));
 const biz = load('business.json');
 const reviews = load('reviews.json');
+const offered = JSON.parse(readFileSync(join(root, 'data', 'services.json'), 'utf8'));
 
-// A service or town gets its own page only with this many reviews; near-empty pages hurt SEO.
+// A town gets its own page only with this many reviews; near-empty pages hurt SEO.
 const MIN_PAGE_REVIEWS = 3;
 
 const isUrl = (s) => /^https?:\/\/\S+$/.test(s);
@@ -21,17 +22,16 @@ const slug = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-'
 
 const problems = [];
 for (const k of ['name', 'siteUrl', 'phone', 'summary', 'city', 'region']) if (!biz[k]) problems.push(`business.json: "${k}" is empty`);
-for (const k of ['siteUrl', 'mainWebsite', 'leaveReviewUrl']) if (biz[k] && !isUrl(biz[k])) problems.push(`business.json: "${k}" must start with https://`);
+for (const k of ['siteUrl', 'mainWebsite', 'leaveReviewUrl', 'quoteFormUrl']) if (biz[k] && !isUrl(biz[k])) problems.push(`business.json: "${k}" must start with https://`);
 for (const p of biz.profiles) if (!p.name || !isUrl(p.url || '')) problems.push('business.json: each profile needs a name and a https:// url');
-if (!biz.services.length) problems.push('business.json: list at least one service');
 if (!reviews.length) problems.push('reviews.json: no reviews yet');
-const serviceNames = biz.services.map((s) => s.name);
+const serviceNames = offered.map((s) => s.name);
 reviews.forEach((r, i) => {
   const at = `reviews.json, review ${i + 1}`;
   if (!r.name || !r.text || !r.source) problems.push(`${at}: needs name, text and source`);
   if (!Number.isInteger(r.rating) || r.rating < 1 || r.rating > 5) problems.push(`${at}: rating must be a whole number from 1 to 5`);
   if (!isDate(r.date || '')) problems.push(`${at}: date must be a real date like 2026-01-31`);
-  if (r.service && !serviceNames.includes(r.service)) problems.push(`${at}: service "${r.service}" is not in business.json`);
+  if (r.service && !serviceNames.includes(r.service)) problems.push(`${at}: service "${r.service}" is not in services.json`);
   if (r.sourceUrl && !isUrl(r.sourceUrl)) problems.push(`${at}: sourceUrl must start with https://`);
 });
 if (problems.length) {
@@ -59,27 +59,41 @@ const cards = (list) => `<div class="reviews">${list.map(card).join('\n')}</div>
 const average = (list) => biz.showsEveryReview
   ? `<p>${(list.reduce((t, r) => t + r.rating, 0) / list.length).toFixed(1)} out of 5, averaged across the ${count(list.length)} on this page.</p>` : '';
 
-const group = (key, names, base) => names.map((name) => ({ name, list: reviews.filter((r) => r[key] === name), path: `/${base}/${slug(name)}/` }))
-  .filter((g) => g.list.length >= MIN_PAGE_REVIEWS);
-const services = group('service', serviceNames, 'services').map((g) => ({ ...g, ...biz.services.find((s) => s.name === g.name) }));
-const areas = group('city', [...new Set(reviews.map((r) => r.city).filter(Boolean))], 'areas');
+const services = offered.map((s) => ({ ...s, path: `/services/${slug(s.name)}/`, list: reviews.filter((r) => r.service === s.name) }));
+const areas = [...new Set(reviews.map((r) => r.city).filter(Boolean))]
+  .map((name) => ({ name, path: `/areas/${slug(name)}/`, list: reviews.filter((r) => r.city === name) }))
+  .filter((a) => a.list.length >= MIN_PAGE_REVIEWS);
 
 const businessLd = {
   '@type': 'LocalBusiness', '@id': `${site}/#business`, name: biz.name, url: biz.mainWebsite || site, telephone: biz.phone,
   description: biz.summary, email: biz.email || undefined,
   address: { '@type': 'PostalAddress', streetAddress: biz.street || undefined, addressLocality: biz.city, addressRegion: biz.region, postalCode: biz.postalCode || undefined, addressCountry: biz.country },
+  areaServed: biz.areasServed.length ? biz.areasServed : undefined,
   sameAs: biz.profiles.map((p) => p.url),
 };
 // No Review/AggregateRating markup: Google does not show stars for a business's reviews on a site it controls.
 
-const cta = `<section class="wash"><div class="wrap"><h2>Talk to ${esc(biz.name)}</h2><p>Call ${link(tel(biz.phone), biz.phone)}${biz.email ? ` or email ${link('mailto:' + biz.email, biz.email)}` : ''}.</p>${biz.mainWebsite ? link(biz.mainWebsite, 'Visit our main website', 'btn') : ''}</div></section>`;
-const nav = [['/', 'Home'], ['/reviews/', 'All reviews'], ['/about/', 'About'], ...(biz.leaveReviewUrl ? [['/leave-a-review/', 'Leave a review']] : [])];
+const contact = `Call ${link(tel(biz.phone), biz.phone)}${biz.email ? ` or email ${link('mailto:' + biz.email, biz.email)}` : ''}`;
+const field = (name, label, attrs) => `<p><label for="${name}">${label}</label><input id="${name}" name="${name}" ${attrs}></p>`;
+const quote = (path, service) => `<section class="wash" id="quote"><div class="wrap text"><h2>Get a quote${service ? ` for ${esc(service.toLowerCase())}` : ''}</h2><p>${contact}${biz.quoteFormUrl ? ', or send the details here' : ''}.</p>${biz.quoteFormUrl ? `<form method="post" action="${esc(biz.quoteFormUrl)}">
+<input type="hidden" name="page" value="${esc(site + path)}">
+${field('name', 'Name', 'required autocomplete="name"')}
+${field('phone', 'Phone', 'type="tel" required autocomplete="tel"')}
+${field('email', 'Email (optional)', 'type="email" autocomplete="email"')}
+${field('address', 'Property address or town', 'required autocomplete="street-address"')}
+<p class="full"><label for="service">Service</label><select id="service" name="service" required>${service ? '' : '<option value="">Choose one</option>'}${serviceNames.map((n) => `<option${n === service ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></p>
+<p class="full"><label for="message">About the job</label><textarea id="message" name="message" rows="4"></textarea></p>
+<p class="full"><button class="btn">Request a quote</button></p>
+</form>` : ''}${biz.mainWebsite ? `<p>${link(biz.mainWebsite, 'Visit our main website')}</p>` : ''}</div></section>`;
+const serving = biz.areasServed.length ? `<p>Serving ${biz.areasServed.map(esc).join(', ')}.</p>` : '';
+const nav = [['/', 'Home'], ...services.map((s) => [s.path, s.name]), ['/reviews/', 'Reviews'], ['/about/', 'About']];
 
 const pages = [];
-function page({ path, title, description, crumb, body, lastmod, index = true }) {
+function page({ service, path, title, description, crumb, body, lastmod, index = true }) {
   const url = site + path;
   const graph = [businessLd];
   if (path === '/') graph.push({ '@type': 'WebSite', '@id': `${site}/#website`, url: `${site}/`, name: `${biz.name} Reviews`, publisher: { '@id': `${site}/#business` } });
+  if (service) graph.push({ '@type': 'Service', name: service.name, description: service.pitch, url, provider: { '@id': `${site}/#business` }, areaServed: biz.areasServed.length ? biz.areasServed : place });
   if (crumb) graph.push({ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` }, { '@type': 'ListItem', position: 2, name: crumb, item: url }] });
   const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
   const html = `<!doctype html>
@@ -105,7 +119,7 @@ ${preview ? '<div class="notice"><div class="wrap">Preview: every review and bus
 <main id="main">
 ${body}
 </main>
-<footer class="site"><div class="wrap">This site is run by ${esc(biz.name)}, ${esc(place)}. Reviews were written by our customers. ${biz.showsEveryReview ? 'We publish every review we receive.' : 'This is a selection of the reviews we have received.'} ${link('/about/', 'How reviews are published')}</div></footer>
+<footer class="site"><div class="wrap">This site is run by ${esc(biz.name)}, ${esc(place)}. Reviews were written by our customers. ${biz.showsEveryReview ? 'We publish every review we receive.' : 'This is a selection of the reviews we have received.'} ${link('/about/', 'How reviews are published')}${biz.leaveReviewUrl ? ` | ${link('/leave-a-review/', 'Leave a review')}` : ''}</div></footer>
 </body>
 </html>
 `;
@@ -115,40 +129,47 @@ ${body}
   if (index) pages.push({ url, lastmod });
 }
 const top = (crumb, h1, extra) => `<div class="hero"><div class="wrap"><div>${crumb ? `<p class="crumbs"><a href="/">Home</a> / ${esc(crumb)}</p>` : ''}<h1>${esc(h1)}</h1>${extra}</div></div></div>`;
-const listing = (heading, items) => items.length ? `<section><div class="wrap"><h2>${heading}</h2><ul class="links">${items.map((g) => `<li>${link(g.path, `${g.name} reviews`)} (${g.list.length})${g.description ? `<p>${esc(g.description)}</p>` : ''}</li>`).join('')}</ul></div></section>` : '';
+const listing = (heading, items) => items.length ? `<section><div class="wrap"><h2>${heading}</h2><ul class="links">${items.map((g) => `<li>${link(g.path, `${g.name} reviews`)} (${g.list.length})</li>`).join('')}</ul></div></section>` : '';
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(root, 'static'), out, { recursive: true });
+// The security policy only lets the form post to the configured form service.
+if (biz.quoteFormUrl) writeFileSync(join(out, '_headers'), readFileSync(join(root, 'static', '_headers'), 'utf8').replace("form-action 'none'", `form-action ${new URL(biz.quoteFormUrl).origin}`));
 
+const serviceList = `<ul class="links">${services.map((s) => `<li>${link(s.path, s.name)}<p>${esc(s.pitch)}</p></li>`).join('')}</ul>`;
 const lead = reviews.find((r) => r.featured) || reviews[0];
 const rest = reviews.filter((r) => r !== lead).slice(0, 6);
 page({
   path: '/', title: `${biz.name} Reviews | ${place}`, lastmod: newest(reviews),
-  description: `Read ${count(reviews.length)} of ${biz.name} from customers in and around ${place}.`,
-  body: `<div class="hero"><div class="wrap two"><div><h1>${esc(biz.name)} reviews</h1><p>${esc(biz.summary)}</p>${link('/reviews/', `Read ${reviews.length === 1 ? 'the review' : `all ${reviews.length} reviews`}`, 'btn')}</div><blockquote>${stars(lead.rating)}<p>${esc(lead.text)}</p>${byline(lead)}</blockquote></div></div>
-${rest.length ? `<section><div class="wrap"><h2>Recent reviews</h2>${cards(rest)}</div></section>` : ''}${listing('Reviews by service', services)}${listing('Reviews by town', areas)}${cta}`,
+  description: `Customer reviews of ${biz.name} in ${place}, for ${serviceNames.map((n) => n.toLowerCase()).join(', ')}. Read them and request a quote.`,
+  body: `<div class="hero"><div class="wrap two"><div><h1>${esc(biz.name)} reviews</h1><p>${esc(biz.summary)}</p>${link('/reviews/', `Read ${reviews.length === 1 ? 'the review' : `all ${reviews.length} reviews`}`, 'btn')} ${link('#quote', 'Get a quote', 'quiet')}</div><blockquote>${stars(lead.rating)}<p>${esc(lead.text)}</p>${byline(lead)}</blockquote></div></div>
+<section><div class="wrap"><h2>What we do</h2>${serviceList}</div></section>
+${rest.length ? `<section><div class="wrap"><h2>Recent reviews</h2>${cards(rest)}</div></section>` : ''}${listing('Reviews by town', areas)}${quote('/')}`,
 });
 page({
   path: '/reviews/', crumb: 'All reviews', title: `All ${biz.name} Customer Reviews`, lastmod: newest(reviews),
   description: `Every customer review on this site for ${biz.name} in ${place}, newest first, with the date and where it was posted.`,
-  body: `${top('All reviews', `All ${biz.name} customer reviews`, average(reviews))}<section><div class="wrap"><h2>Newest first</h2>${cards(reviews)}</div></section>${cta}`,
+  body: `${top('All reviews', `All ${biz.name} customer reviews`, average(reviews))}<section><div class="wrap"><h2>Newest first</h2>${cards(reviews)}</div></section>${quote('/reviews/')}`,
 });
 for (const s of services) page({
-  path: s.path, crumb: `${s.name} reviews`, title: `${s.name} Reviews in ${place} | ${biz.name}`, lastmod: newest(s.list),
-  description: `${count(s.list.length)} from ${biz.name} customers about ${s.name} in and around ${place}.`,
-  body: `${top(`${s.name} reviews`, `${s.name} reviews`, `<p>${esc(s.description || '')}</p>${average(s.list)}`)}<section><div class="wrap"><h2>What customers said</h2>${cards(s.list)}</div></section>${cta}`,
+  path: s.path, crumb: s.name, service: s, title: `${s.name} in ${place} | ${biz.name}`, lastmod: s.list.length ? newest(s.list) : undefined,
+  description: `${s.name} in ${place}. ${s.pitch}`,
+  body: `${top(s.name, `${s.name} in ${place}`, `<p>${esc(s.pitch)}</p>${serving}${link('#quote', 'Get a quote', 'btn')} ${link(tel(biz.phone), `Call ${biz.phone}`, 'quiet')}`)}
+${s.list.length ? `<section><div class="wrap"><h2>${esc(s.name)} reviews</h2>${average(s.list)}${cards(s.list)}</div></section>` : ''}
+<section><div class="wrap text">${s.sections.map((x) => `<h2>${esc(x.heading)}</h2><p>${esc(x.text)}</p>`).join('\n')}
+<h2>Common questions</h2>${s.questions.map((x) => `<h3>${esc(x.q)}</h3><p>${esc(x.a)}</p>`).join('\n')}</div></section>${quote(s.path, s.name)}`,
 });
 for (const a of areas) page({
   path: a.path, crumb: `${a.name} reviews`, title: `${biz.name} Reviews in ${a.name}`, lastmod: newest(a.list),
   description: `${count(a.list.length)} of ${biz.name} from customers in ${a.name}.`,
-  body: `${top(`${a.name} reviews`, `${biz.name} reviews in ${a.name}`, average(a.list))}<section><div class="wrap"><h2>From customers in ${esc(a.name)}</h2>${cards(a.list)}</div></section>${cta}`,
+  body: `${top(`${a.name} reviews`, `${biz.name} reviews in ${a.name}`, average(a.list))}<section><div class="wrap"><h2>From customers in ${esc(a.name)}</h2>${cards(a.list)}</div></section>${quote(a.path)}`,
 });
 page({
   path: '/about/', crumb: 'About', title: `About ${biz.name} | ${place}`,
   description: `Who ${biz.name} is, what we do in ${place}, and how reviews on this site are published.`,
-  body: `${top('About', `About ${biz.name}`, `<p>${esc(biz.summary)}</p>`)}<section><div class="wrap text"><h2>What we do</h2><ul class="links">${biz.services.map((s) => `<li><strong>${esc(s.name)}</strong>${s.description ? `<p>${esc(s.description)}</p>` : ''}</li>`).join('')}</ul></div></section>
-<section class="wash"><div class="wrap text"><h2>How reviews are published</h2><p>${esc(biz.name)} owns and runs this site. Each review shows its date and where it came from, in the customer's own words. ${biz.showsEveryReview ? 'We publish every review we receive, including critical ones.' : 'We show a selection, not every review we have received.'}</p>${biz.profiles.length ? `<p>You can also read our reviews on ${biz.profiles.map((p) => link(p.url, p.name)).join(', ')}.</p>` : ''}</div></section>${cta.replace('class="wash"', '')}`,
+  body: `${top('About', `About ${biz.name}`, `<p>${esc(biz.summary)}</p>`)}<section><div class="wrap text"><h2>What we do</h2>${serviceList}${serving}</div></section>
+<section><div class="wrap text"><h2>How reviews are published</h2><p>${esc(biz.name)} owns and runs this site. Each review shows its date and where it came from, in the customer's own words. ${biz.showsEveryReview ? 'We publish every review we receive, including critical ones.' : 'We show a selection, not every review we have received.'}</p>${biz.profiles.length ? `<p>You can also read our reviews on ${biz.profiles.map((p) => link(p.url, p.name)).join(', ')}.</p>` : ''}</div></section>${quote('/about/')}`,
 });
 if (biz.leaveReviewUrl) page({
   path: '/leave-a-review/', crumb: 'Leave a review', title: `Leave a Review for ${biz.name}`,
@@ -159,4 +180,5 @@ page({ path: '/404.html', index: false, title: `Page not found | ${biz.name} Rev
 
 writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${esc(p.url)}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`);
 writeFileSync(join(out, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`);
+if (!biz.quoteFormUrl) console.log('Note: quoteFormUrl is empty, so pages show phone and email but no quote form.');
 console.log(`Built ${pages.length} pages into ${out}`);

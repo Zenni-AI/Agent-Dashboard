@@ -10,11 +10,17 @@
   "region": "ST",
   "postalCode": "",
   "country": "US",
-  "services": [
-    { "name": "Service A", "description": "[Describe your first service: what is included and who it suits.]" },
-    { "name": "Service B", "description": "[Describe your second service.]" }
+  "profiles": [
+    {
+      "name": "Google",
+      "url": "https://example.com/google-profile"
+    }
   ],
-  "profiles": [{ "name": "Google", "url": "https://example.com/google-profile" }],
   "leaveReviewUrl": "https://example.com/write-a-review",
-  "showsEveryReview": true
+  "showsEveryReview": true,
+  "areasServed": [
+    "Your City",
+    "Next Town"
+  ],
+  "quoteFormUrl": "https://example.com/form"
 }

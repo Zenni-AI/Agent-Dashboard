@@ -1,0 +1,8 @@
+[
+  { "name": "Sample Customer 1", "rating": 5, "date": "2026-01-15", "service": "Service A", "city": "Your City", "source": "Google", "sourceUrl": "https://example.com", "featured": true, "text": "Sample text. Your strongest real review goes here, in the customer's own words." },
+  { "name": "Sample Customer 2", "rating": 5, "date": "2026-01-10", "service": "Service A", "city": "Your City", "source": "Google", "sourceUrl": "", "text": "Sample text. A real review will replace this. Reviews that mention the job, the town and the result are the most useful to people searching." },
+  { "name": "Sample Customer 3", "rating": 4, "date": "2026-01-08", "service": "Service A", "city": "Your City", "source": "Facebook", "sourceUrl": "", "text": "Sample text. Short reviews fit too." },
+  { "name": "Sample Customer 4", "rating": 5, "date": "2026-01-05", "service": "Service B", "city": "Next Town", "source": "Email", "sourceUrl": "", "text": "Sample text. Longer reviews are shown in full, never trimmed, because the detail is what a new customer reads for and what search engines can index. This one runs on to show how a longer review sits beside shorter ones." },
+  { "name": "Sample Customer 5", "rating": 5, "date": "2026-01-03", "service": "Service B", "city": "Next Town", "source": "Google", "sourceUrl": "", "text": "Sample text. Another real review goes here." },
+  { "name": "Sample Customer 6", "rating": 5, "date": "2026-01-02", "service": "Service B", "city": "Next Town", "source": "Google", "sourceUrl": "", "text": "Sample text. And one more here." }
+]

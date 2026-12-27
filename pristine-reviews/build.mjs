@@ -73,9 +73,8 @@ const businessLd = {
 };
 // No Review/AggregateRating markup: Google does not show stars for a business's reviews on a site it controls.
 
-const contact = `Call ${link(tel(biz.phone), biz.phone)}${biz.email ? ` or email ${link('mailto:' + biz.email, biz.email)}` : ''}`;
 const field = (name, label, attrs) => `<p><label for="${name}">${label}</label><input id="${name}" name="${name}" ${attrs}></p>`;
-const quote = (path, service) => `<section class="wash" id="quote"><div class="wrap text"><h2>Get a quote${service ? ` for ${esc(service.toLowerCase())}` : ''}</h2><p>${contact}${biz.quoteFormUrl ? ', or send the details here' : ''}.</p>${biz.quoteFormUrl ? `<form method="post" action="${esc(biz.quoteFormUrl)}">
+const quote = (path, service) => `<section class="wash" id="quote"><div class="wrap split top"><div><h2>Get a quote${service ? ` for ${esc(service.toLowerCase())}` : ''}</h2><p>Tell us about the job, or call:</p><p>${link(tel(biz.phone), biz.phone, 'phone')}</p>${biz.email ? `<p>${link('mailto:' + biz.email, biz.email)}</p>` : ''}${biz.mainWebsite ? `<p>${link(biz.mainWebsite, 'Visit our main website')}</p>` : ''}</div>${biz.quoteFormUrl ? `<div class="panel"><form method="post" action="${esc(biz.quoteFormUrl)}">
 <input type="hidden" name="page" value="${esc(site + path)}">
 ${field('name', 'Name', 'required autocomplete="name"')}
 ${field('phone', 'Phone', 'type="tel" required autocomplete="tel"')}
@@ -84,9 +83,15 @@ ${field('address', 'Property address or town', 'required autocomplete="street-ad
 <p class="full"><label for="service">Service</label><select id="service" name="service" required>${service ? '' : '<option value="">Choose one</option>'}${serviceNames.map((n) => `<option${n === service ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></p>
 <p class="full"><label for="message">About the job</label><textarea id="message" name="message" rows="4"></textarea></p>
 <p class="full"><button class="btn">Request a quote</button></p>
-</form>` : ''}${biz.mainWebsite ? `<p>${link(biz.mainWebsite, 'Visit our main website')}</p>` : ''}</div></section>`;
+</form></div>` : ''}</div></section>`;
 const serving = biz.areasServed.length ? `<p>Serving ${biz.areasServed.map(esc).join(', ')}.</p>` : '';
-const nav = [['/', 'Home'], ...services.map((s) => [s.path, s.name]), ['/reviews/', 'Reviews'], ['/about/', 'About']];
+const nav = [...services.map((s) => [s.path, s.name]), ['/reviews/', 'Reviews'], ['/about/', 'About']];
+
+const navHtml = (path) => `<nav aria-label="Main"><ul>${nav.map(([h, t]) => `<li><a href="${h}"${h === path ? ' aria-current="page"' : ''}>${esc(t)}</a></li>`).join('')}</ul></nav>`;
+const art = (s) => `<img class="art" src="/${s.image}" width="540" height="338" alt="${esc(s.imageAlt)}">`;
+const house = '<div class="scene"><img src="/house.svg" width="920" height="610" alt="Drawing of a house at dusk with a paver driveway and lights along the roofline"></div>';
+const serviceCards = (items) => `<div class="cards">${items.map(([p, t, s]) => `<a class="card" href="${p}">${art(s)}<div><h3>${esc(t)}</h3><p>${esc(s.pitch)}</p><b>See details and get a quote</b></div></a>`).join('')}</div>`;
+const townList = (items) => `<ul class="towns">${items.map(([p, t]) => `<li>${link(p, t)}</li>`).join('')}</ul>`;
 
 const pages = [];
 function page({ service, path, title, description, crumb, body, lastmod, index = true }) {
@@ -108,18 +113,20 @@ ${preview || !index ? '<meta name="robots" content="noindex">' : `<link rel="can
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(url)}">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon.png" type="image/png">
+<link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:image" content="${esc(site)}/logo.png">
 <link rel="stylesheet" href="/style.css">
 <script type="application/ld+json">${ld}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 ${preview ? '<div class="notice"><div class="wrap">Preview: every review and business detail here is a sample.</div></div>' : ''}
-<header class="site"><div class="wrap"><a class="brand" href="/">${esc(biz.name)} Reviews</a><nav aria-label="Main"><ul>${nav.map(([h, t]) => `<li><a href="${h}"${h === path ? ' aria-current="page"' : ''}>${t}</a></li>`).join('')}</ul></nav></div></header>
+<header class="site"><div class="wrap"><a class="brand" href="/"><img src="/logo.png" width="320" height="240" alt="${esc(biz.name)}"><span>Reviews</span></a><div class="wide">${navHtml(path)}</div><a class="btn" href="${esc(tel(biz.phone))}">${esc(biz.phone)}</a><details class="menu"><summary>Menu</summary>${navHtml(path)}</details></div></header>
 <main id="main">
 ${body}
 </main>
-<footer class="site"><div class="wrap">This site is run by ${esc(biz.name)}, ${esc(place)}. Reviews were written by our customers. ${biz.showsEveryReview ? 'We publish every review we receive.' : 'This is a selection of the reviews we have received.'} ${link('/about/', 'How reviews are published')}${biz.leaveReviewUrl ? ` | ${link('/leave-a-review/', 'Leave a review')}` : ''}</div></footer>
+<footer class="site"><div class="wrap"><img src="/logo-light.png" width="160" height="120" alt="" loading="lazy"><p>This site is run by ${esc(biz.name)}, ${esc(place)}. Reviews were written by our customers. ${biz.showsEveryReview ? 'We publish every review we receive.' : 'This is a selection of the reviews we have received.'} ${link('/about/', 'How reviews are published')}${biz.leaveReviewUrl ? ` | ${link('/leave-a-review/', 'Leave a review')}` : ''}</p></div></footer>
 </body>
 </html>
 `;
@@ -128,22 +135,22 @@ ${body}
   writeFileSync(file, html);
   if (index) pages.push({ url, lastmod });
 }
-const top = (crumb, h1, extra) => `<div class="hero"><div class="wrap"><div>${crumb ? `<p class="crumbs"><a href="/">Home</a> / ${esc(crumb)}</p>` : ''}<h1>${esc(h1)}</h1>${extra}</div></div></div>`;
-const listing = (heading, items) => items.length ? `<section><div class="wrap"><h2>${heading}</h2><ul class="links">${items.map((g) => `<li>${link(g.path, `${g.name} reviews`)} (${g.list.length})</li>`).join('')}</ul></div></section>` : '';
+const top = (crumb, h1, extra, side = '') => `<div class="hero"><div class="wrap${side && ' two'}"><div>${crumb ? `<p class="crumbs"><a href="/">Home</a> / ${esc(crumb)}</p>` : ''}<h1>${esc(h1)}</h1>${extra}</div>${side}</div></div>`;
+const listing = (heading, items) => items.length ? `<section><div class="wrap"><h2>${heading}</h2>${townList(items.map((g) => [g.path, `${g.name} (${g.list.length})`]))}</div></section>` : '';
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-cpSync(join(root, 'static'), out, { recursive: true });
+cpSync(join(root, '..', 'site-shared', 'static'), out, { recursive: true });
 // The security policy only lets the form post to the configured form service.
-if (biz.quoteFormUrl) writeFileSync(join(out, '_headers'), readFileSync(join(root, 'static', '_headers'), 'utf8').replace("form-action 'none'", `form-action ${new URL(biz.quoteFormUrl).origin}`));
+if (biz.quoteFormUrl) writeFileSync(join(out, '_headers'), readFileSync(join(out, '_headers'), 'utf8').replace("form-action 'none'", `form-action ${new URL(biz.quoteFormUrl).origin}`));
 
-const serviceList = `<ul class="links">${services.map((s) => `<li>${link(s.path, s.name)}<p>${esc(s.pitch)}</p></li>`).join('')}</ul>`;
+const serviceList = serviceCards(services.map((s) => [s.path, s.name, s]));
 const lead = reviews.find((r) => r.featured) || reviews[0];
 const rest = reviews.filter((r) => r !== lead).slice(0, 6);
 page({
   path: '/', title: `${biz.name} Reviews | ${place}`, lastmod: newest(reviews),
   description: `Customer reviews of ${biz.name} in ${place}, for ${serviceNames.map((n) => n.toLowerCase()).join(', ')}. Read them and request a quote.`,
-  body: `<div class="hero"><div class="wrap two"><div><h1>${esc(biz.name)} reviews</h1><p>${esc(biz.summary)}</p>${link('/reviews/', `Read ${reviews.length === 1 ? 'the review' : `all ${reviews.length} reviews`}`, 'btn')} ${link('#quote', 'Get a quote', 'quiet')}</div><blockquote>${stars(lead.rating)}<p>${esc(lead.text)}</p>${byline(lead)}</blockquote></div></div>
+  body: `<div class="hero"><div class="wrap two"><div><h1>${esc(biz.name)} reviews</h1><p>${esc(biz.summary)}</p>${link('/reviews/', `Read ${reviews.length === 1 ? 'the review' : `all ${reviews.length} reviews`}`, 'btn')} ${link('#quote', 'Get a quote', 'quiet')}</div><blockquote class="lead">${stars(lead.rating)}<p>${esc(lead.text)}</p>${byline(lead)}</blockquote></div></div>
 <section><div class="wrap"><h2>What we do</h2>${serviceList}</div></section>
 ${rest.length ? `<section><div class="wrap"><h2>Recent reviews</h2>${cards(rest)}</div></section>` : ''}${listing('Reviews by town', areas)}${quote('/')}`,
 });
@@ -155,7 +162,7 @@ page({
 for (const s of services) page({
   path: s.path, crumb: s.name, service: s, title: `${s.name} in ${place} | ${biz.name}`, lastmod: s.list.length ? newest(s.list) : undefined,
   description: `${s.name} in ${place}. ${s.pitch}`,
-  body: `${top(s.name, `${s.name} in ${place}`, `<p>${esc(s.pitch)}</p>${serving}${link('#quote', 'Get a quote', 'btn')} ${link(tel(biz.phone), `Call ${biz.phone}`, 'quiet')}`)}
+  body: `${top(s.name, `${s.name} in ${place}`, `<p>${esc(s.pitch)}</p>${serving}${link('#quote', 'Get a quote', 'btn')} ${link(tel(biz.phone), `Call ${biz.phone}`, 'quiet')}`, `<div class="framed">${art(s)}</div>`)}
 ${s.list.length ? `<section><div class="wrap"><h2>${esc(s.name)} reviews</h2>${average(s.list)}${cards(s.list)}</div></section>` : ''}
 <section><div class="wrap text">${s.sections.map((x) => `<h2>${esc(x.heading)}</h2><p>${esc(x.text)}</p>`).join('\n')}
 <h2>Common questions</h2>${s.questions.map((x) => `<h3>${esc(x.q)}</h3><p>${esc(x.a)}</p>`).join('\n')}</div></section>${quote(s.path, s.name)}`,
@@ -168,7 +175,7 @@ for (const a of areas) page({
 page({
   path: '/about/', crumb: 'About', title: `About ${biz.name} | ${place}`,
   description: `Who ${biz.name} is, what we do in ${place}, and how reviews on this site are published.`,
-  body: `${top('About', `About ${biz.name}`, `<p>${esc(biz.summary)}</p>`)}<section><div class="wrap text"><h2>What we do</h2>${serviceList}${serving}</div></section>
+  body: `${top('About', `About ${biz.name}`, `<p>${esc(biz.summary)}</p>`)}<section><div class="wrap"><h2>What we do</h2>${serviceList}${serving}</div></section>
 <section><div class="wrap text"><h2>How reviews are published</h2><p>${esc(biz.name)} owns and runs this site. Each review shows its date and where it came from, in the customer's own words. ${biz.showsEveryReview ? 'We publish every review we receive, including critical ones.' : 'We show a selection, not every review we have received.'}</p>${biz.profiles.length ? `<p>You can also read our reviews on ${biz.profiles.map((p) => link(p.url, p.name)).join(', ')}.</p>` : ''}</div></section>${quote('/about/')}`,
 });
 if (biz.leaveReviewUrl) page({

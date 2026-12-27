@@ -1,5 +1,5 @@
 {
-  "name": "[Business name]",
+  "name": "Pristine Home Services",
   "siteUrl": "https://example.com",
   "mainWebsite": "https://example.com",
   "phone": "(555) 555-0100",
@@ -23,5 +23,6 @@
   "areaName": "Burlington County, NJ",
   "liveCounties": [
     "Burlington County"
-  ]
+  ],
+  "heroTitle": "Exterior care for Burlington County homes and businesses"
 }

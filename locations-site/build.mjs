@@ -22,7 +22,7 @@ const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s)) && 
 const slug = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const problems = [];
-for (const k of ['name', 'siteUrl', 'phone', 'summary', 'city', 'region', 'headline', 'areaName', 'quoteFormUrl']) if (!biz[k]) problems.push(`business.json: "${k}" is empty`);
+for (const k of ['name', 'siteUrl', 'phone', 'summary', 'city', 'region', 'headline', 'heroTitle', 'areaName', 'quoteFormUrl']) if (!biz[k]) problems.push(`business.json: "${k}" is empty`);
 for (const k of ['siteUrl', 'mainWebsite', 'leaveReviewUrl', 'quoteFormUrl']) if (biz[k] && !isUrl(biz[k])) problems.push(`business.json: "${k}" must start with https://`);
 for (const p of biz.profiles) if (!p.name || !isUrl(p.url || '')) problems.push('business.json: each profile needs a name and a https:// url');
 const serviceNames = offered.map((s) => s.name);
@@ -102,7 +102,7 @@ const businessLd = {
 
 const contact = `Call ${link(tel(biz.phone), biz.phone)}${biz.email ? ` or email ${link('mailto:' + biz.email, biz.email)}` : ''}`;
 const field = (name, label, attrs) => `<p><label for="${name}">${esc(label)}</label><input id="${name}" name="${name}" ${attrs}></p>`;
-const select = (name, label, options) => `<p><label for="${name}">${esc(label)}</label><select id="${name}" name="${name}" required><option value="">Choose one</option>${options.map((o) => `<option>${esc(o)}</option>`).join('')}</select></p>`;
+const select = (name, label, options, cls = '') => `<p${cls && ` class="${cls}"`}><label for="${name}">${esc(label)}</label><select id="${name}" name="${name}" required><option value="">Choose one</option>${options.map((o) => `<option>${esc(o)}</option>`).join('')}</select></p>`;
 const hidden = (name, value) => `<input type="hidden" name="${name}" value="${esc(value)}">`;
 // Each service asks its own questions (formFields in services.json). Town pages send the town along.
 const form = ({ path, service, town, county }) => `<form method="post" action="${esc(biz.quoteFormUrl)}">
@@ -110,13 +110,19 @@ ${hidden('page', site + path)}${service ? hidden('service', service.name) : ''}$
 ${field('name', 'Name', 'required autocomplete="name"')}
 ${field('phone', 'Phone', 'type="tel" required autocomplete="tel"')}
 ${town ? '' : field('address', 'Property address or town', 'required autocomplete="street-address"')}
-${service ? service.formFields.map((f) => (f.options ? select(f.name, f.label, f.options) : field(f.name, f.label, ''))).join('\n') : select('service', 'Service', serviceNames)}
+${service ? service.formFields.map((f) => (f.options ? select(f.name, f.label, f.options) : field(f.name, f.label, ''))).join('\n') : select('service', 'Service', serviceNames, town ? 'full' : '')}
 <p class="full"><label for="message">Anything else? (optional)</label><textarea id="message" name="message" rows="3"></textarea></p>
 <p class="full"><button class="btn">${service ? `Get my ${esc(service.name.toLowerCase())} quote` : 'Request a quote'}</button></p>
 </form>`;
-const quote = (ctx) => `<section class="wash" id="quote"><div class="wrap text"><h2>Get a quote${ctx.service ? ` for ${esc(ctx.service.name.toLowerCase())}` : ''}${ctx.town ? ` in ${esc(ctx.town.name)}` : ''}</h2><p>${contact}, or send the details here.</p>${form(ctx)}${biz.mainWebsite ? `<p>${link(biz.mainWebsite, 'Visit our main website')}</p>` : ''}</div></section>`;
+const quote = (ctx) => `<section class="wash" id="quote"><div class="wrap split top"><div><h2>Get a quote${ctx.service ? ` for ${esc(ctx.service.name.toLowerCase())}` : ''}${ctx.town ? ` in ${esc(ctx.town.name)}` : ''}</h2><p>Tell us about the job, or call:</p><p>${link(tel(biz.phone), biz.phone, 'phone')}</p>${biz.email ? `<p>${link('mailto:' + biz.email, biz.email)}</p>` : ''}${biz.mainWebsite ? `<p>${link(biz.mainWebsite, 'Visit our main website')}</p>` : ''}</div><div class="panel">${form(ctx)}</div></div></section>`;
 const serving = `<p>Serving ${countyNames.map(esc).join(', ')}.</p>`;
 const nav = [...services.map((s) => [s.path, s.name]), ['/locations/', 'Locations'], ...(reviews.length ? [['/reviews/', 'Reviews']] : []), ['/about/', 'About']];
+
+const navHtml = (path) => `<nav aria-label="Main"><ul>${nav.map(([h, t]) => `<li><a href="${h}"${h === path ? ' aria-current="page"' : ''}>${esc(t)}</a></li>`).join('')}</ul></nav>`;
+const art = (s) => `<img class="art" src="/${s.image}" width="540" height="338" alt="${esc(s.imageAlt)}">`;
+const house = '<div class="scene"><img src="/house.svg" width="920" height="610" alt="Drawing of a house at dusk with a paver driveway and lights along the roofline"></div>';
+const serviceCards = (items) => `<div class="cards">${items.map(([p, t, s]) => `<a class="card" href="${p}">${art(s)}<div><h3>${esc(t)}</h3><p>${esc(s.pitch)}</p><b>See details and get a quote</b></div></a>`).join('')}</div>`;
+const townList = (items) => `<ul class="towns">${items.map(([p, t]) => `<li>${link(p, t)}</li>`).join('')}</ul>`;
 
 const pages = [];
 // crumbs: [[text, path], ...] from the level below Home down to this page.
@@ -139,18 +145,20 @@ ${preview || !index ? '<meta name="robots" content="noindex">' : `<link rel="can
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(url)}">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon.png" type="image/png">
+<link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:image" content="${esc(site)}/logo.png">
 <link rel="stylesheet" href="/style.css">
 <script type="application/ld+json">${ld}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-${preview ? '<div class="notice"><div class="wrap">Preview: the business name and contact details here are placeholders.</div></div>' : ''}
-<header class="site"><div class="wrap"><a class="brand" href="/">${esc(biz.name)}</a><nav aria-label="Main"><ul>${nav.map(([h, t]) => `<li><a href="${h}"${h === path ? ' aria-current="page"' : ''}>${t}</a></li>`).join('')}</ul></nav></div></header>
+${preview ? '<div class="notice"><div class="wrap">Preview: the contact details and summary here are placeholders.</div></div>' : ''}
+<header class="site"><div class="wrap"><a class="brand" href="/"><img src="/logo.png" width="320" height="240" alt="${esc(biz.name)}"></a><div class="wide">${navHtml(path)}</div><a class="btn" href="${esc(tel(biz.phone))}">${esc(biz.phone)}</a><details class="menu"><summary>Menu</summary>${navHtml(path)}</details></div></header>
 <main id="main">
 ${body}
 </main>
-<footer class="site"><div class="wrap">This site is run by ${esc(biz.name)}, ${esc(place)}. ${reviews.length ? `Reviews were written by our customers. ${biz.showsEveryReview ? 'We publish every review we receive.' : 'This is a selection of the reviews we have received.'} ${link('/about/', 'How reviews are published')}` : link('/about/', 'About us')}${biz.leaveReviewUrl ? ` | ${link('/leave-a-review/', 'Leave a review')}` : ''}</div></footer>
+<footer class="site"><div class="wrap"><img src="/logo-light.png" width="160" height="120" alt="" loading="lazy"><p>This site is run by ${esc(biz.name)}, ${esc(place)}. ${reviews.length ? `Reviews were written by our customers. ${biz.showsEveryReview ? 'We publish every review we receive.' : 'This is a selection of the reviews we have received.'} ${link('/about/', 'How reviews are published')}` : link('/about/', 'About us')}${biz.leaveReviewUrl ? ` | ${link('/leave-a-review/', 'Leave a review')}` : ''}</p></div></footer>
 </body>
 </html>
 `;
@@ -160,25 +168,23 @@ ${body}
   if (index) pages.push({ url, lastmod });
 }
 const trail = (crumbs) => crumbs ? `<p class="crumbs"><a href="/">Home</a> / ${crumbs.map(([t, p], i) => (i < crumbs.length - 1 ? link(p, t) : esc(t))).join(' / ')}</p>` : '';
-const top = (crumbs, h1, extra, side = '') => `<div class="hero"><div class="wrap${side && ' two'}"><div>${trail(crumbs)}<h1>${esc(h1)}</h1>${extra}</div>${side}</div></div>`;
-const linkList = (items) => `<ul class="links">${items.map(([p, t, note]) => `<li>${link(p, t)}${note ? `<p>${esc(note)}</p>` : ''}</li>`).join('')}</ul>`;
-const inline = (items) => `<p>${items.map(([p, t]) => link(p, t)).join(', ')}</p>`;
+const top = (crumbs, h1, extra, side = '') => `<div class="hero"><div class="wrap${side && ' two'}${side === house ? ' scene-row' : ''}"><div>${trail(crumbs)}<h1>${esc(h1)}</h1>${extra}</div>${side}</div></div>`;
 const section = (heading, body, cls = '') => `<section><div class="wrap${cls}"><h2>${esc(heading)}</h2>${body}</div></section>`;
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-cpSync(join(root, 'static'), out, { recursive: true });
+cpSync(join(root, '..', 'site-shared', 'static'), out, { recursive: true });
 // The security policy only lets the form post to the configured form service.
-writeFileSync(join(out, '_headers'), readFileSync(join(root, 'static', '_headers'), 'utf8').replace("form-action 'none'", `form-action ${new URL(biz.quoteFormUrl).origin}`));
+writeFileSync(join(out, '_headers'), readFileSync(join(out, '_headers'), 'utf8').replace("form-action 'none'", `form-action ${new URL(biz.quoteFormUrl).origin}`));
 
-const serviceList = linkList(services.map((s) => [s.path, s.name, s.pitch]));
+const serviceList = serviceCards(services.map((s) => [s.path, s.name, s]));
 const lead = reviews.find((r) => r.featured) || reviews[0];
 const rest = reviews.filter((r) => r !== lead).slice(0, 6);
 page({
   path: '/', title: `${biz.headline} | ${biz.name}`, lastmod: lead && newest(reviews),
   description: `${biz.headline} in ${biz.areaName}. Find your town and request a quote from ${biz.name}.`,
-  body: `${top(null, `${biz.headline} in ${biz.areaName}`, `<p>${esc(biz.summary)}</p>${link('#quote', 'Get a quote', 'btn')} ${link(tel(biz.phone), `Call ${biz.phone}`, 'quiet')}`, lead ? `<blockquote>${stars(lead.rating)}<p>${esc(lead.text)}</p>${byline(lead)}</blockquote>` : '')}
-${section('What we do', serviceList)}${rest.length ? section('Recent reviews', cards(rest)) : ''}${section('Where we work', linkList(counties.map((c) => [c.path, c.county, `${c.towns.length} towns`])))}${quote({ path: '/' })}`,
+  body: `${top(null, biz.heroTitle, `<p><strong>${esc(biz.headline)}.</strong></p><p>${esc(biz.summary)}</p>${link('#quote', 'Get a quote', 'btn')} ${link(tel(biz.phone), `Call ${biz.phone}`, 'quiet')}`, lead ? `<blockquote class="lead">${stars(lead.rating)}<p>${esc(lead.text)}</p>${byline(lead)}</blockquote>` : house)}
+${section('What we do', serviceList)}${rest.length ? section('Recent reviews', cards(rest)) : ''}${counties.map((c) => section(`Towns we cover in ${c.county}`, townList(c.towns.map((t) => [t.path, t.name])))).join('')}${quote({ path: '/' })}`,
 });
 if (reviews.length) page({
   path: '/reviews/', crumbs: [['All reviews', '/reviews/']], title: `All ${biz.name} Customer Reviews`, lastmod: newest(reviews),
@@ -188,18 +194,18 @@ if (reviews.length) page({
 for (const s of services) page({
   path: s.path, crumbs: [[s.name, s.path]], service: s, title: `${s.name} in ${biz.areaName} | ${biz.name}`, lastmod: s.list.length ? newest(s.list) : undefined,
   description: `${s.name} in ${biz.areaName}. ${s.pitch}`,
-  body: `${top([[s.name, s.path]], `${s.name} in ${biz.areaName}`, `<p>${esc(s.pitch)}</p>${serving}${link('#quote', 'Get a quote', 'btn')} ${link(tel(biz.phone), `Call ${biz.phone}`, 'quiet')}`)}
+  body: `${top([[s.name, s.path]], `${s.name} in ${biz.areaName}`, `<p>${esc(s.pitch)}</p>${serving}${link('#quote', 'Get a quote', 'btn')} ${link(tel(biz.phone), `Call ${biz.phone}`, 'quiet')}`, `<div class="framed">${art(s)}</div>`)}
 ${s.list.length ? `<section><div class="wrap"><h2>${esc(s.name)} reviews</h2>${average(s.list)}${cards(s.list)}</div></section>` : ''}
 <section><div class="wrap text">${s.sections.map((x) => `<h2>${esc(x.heading)}</h2><p>${esc(x.text)}</p>`).join('\n')}
 <h2>Common questions</h2>${s.questions.map((x) => `<h3>${esc(x.q)}</h3><p>${esc(x.a)}</p>`).join('\n')}</div></section>
-${counties.map((c) => section(`${s.name} in ${c.county}`, inline(c.towns.map((t) => [`${t.path}${slug(s.name)}/`, t.name])))).join('')}${quote({ path: s.path, service: s })}`,
+${counties.map((c) => section(`${s.name} in ${c.county}`, townList(c.towns.map((t) => [`${t.path}${slug(s.name)}/`, t.name])))).join('')}${quote({ path: s.path, service: s })}`,
 });
 
 const L = ['Locations', '/locations/'];
 page({
   path: L[1], crumbs: [L], title: `Service Areas | ${biz.name}`,
   description: `Every county and town where ${biz.name} works, with the services available in each.`,
-  body: `${top([L], 'Where we work', serving)}${counties.map((c) => section(c.county, inline(c.towns.map((t) => [t.path, t.name])))).join('')}${quote({ path: L[1] })}`,
+  body: `${top([L], 'Where we work', serving)}${counties.map((c) => section(c.county, townList(c.towns.map((t) => [t.path, t.name])))).join('')}${quote({ path: L[1] })}`,
 });
 const noLocalText = [];
 for (const c of counties) {
@@ -208,7 +214,7 @@ for (const c of counties) {
   page({
     path: c.path, crumbs: [L, cCrumb], title: `${c.county}, ${c.region} Service Area | ${biz.name}`,
     description: `${serviceNames.join(', ')} in ${c.county}, ${c.region}. Find your town.`,
-    body: `${top([L, cCrumb], `${biz.name} in ${c.county}`, c.about ? `<p>${esc(c.about)}</p>` : '')}${section(`Towns in ${c.county}`, linkList(c.towns.map((t) => [t.path, t.name])))}${section('What we do', serviceList)}${quote({ path: c.path })}`,
+    body: `${top([L, cCrumb], `${biz.name} in ${c.county}`, c.about ? `<p>${esc(c.about)}</p>` : '')}${section(`Towns in ${c.county}`, townList(c.towns.map((t) => [t.path, t.name])))}${section('What we do', serviceList)}${quote({ path: c.path })}`,
   });
   for (const t of c.towns) {
     const crumbs = [L, cCrumb, [t.name, t.path]];
@@ -217,8 +223,8 @@ for (const c of counties) {
     page({
       path: t.path, crumbs, title: `${biz.name} in ${t.label}`, lastmod: t.list.length ? newest(t.list) : undefined,
       description: `${serviceNames.join(', ')} in ${t.label}. See what ${biz.name} does and request a quote.`,
-      body: `${top(crumbs, `${biz.name} in ${t.label}`, `${t.about ? `<p>${esc(t.about)}</p>` : ''}${link('#quote', 'Get a quote', 'btn')} ${link(tel(biz.phone), `Call ${biz.phone}`, 'quiet')}`)}
-${section(`Services in ${t.name}`, linkList(services.map((s) => [servicePath(s), `${s.name} in ${t.name}`, s.pitch])))}${t.list.length ? section(`Reviews from ${t.name}`, average(t.list) + cards(t.list)) : ''}${quote({ path: t.path, town: t, county: c })}`,
+      body: `${top(crumbs, `${biz.name} in ${t.label}`, `${t.about ? `<p>${esc(t.about)}</p>` : ''}${link('#quote', 'Get a quote', 'btn')} ${link(tel(biz.phone), `Call ${biz.phone}`, 'quiet')}`, house)}
+${section(`Services in ${t.name}`, serviceCards(services.map((s) => [servicePath(s), `${s.name} in ${t.name}`, s])))}${t.list.length ? section(`Reviews from ${t.name}`, average(t.list) + cards(t.list)) : ''}${quote({ path: t.path, town: t, county: c })}`,
     });
     for (const s of services) {
       const path = servicePath(s);
@@ -235,7 +241,7 @@ ${section(`Services in ${t.name}`, linkList(services.map((s) => [servicePath(s),
         description: `${s.name} in ${t.label}. ${s.pitch}`,
         body: `${top(pc, `${s.name} in ${t.label}`, `<p>${esc(s.pitch)}</p><p>${contact}, or fill in the form.</p>`, `<div class="panel" id="quote"><h2>Get a ${esc(t.name)} quote</h2>${form({ path, service: s, town: t, county: c })}</div>`)}
 ${note ? section(`Our work in ${t.name}`, `<p>${esc(note)}</p>`, ' text') : ''}${list.length ? section(heading, cards(list.slice(0, 6))) : ''}
-${price ? section(price.heading, `<p>${esc(price.text)}</p><p>${link(s.path, `More about ${s.name.toLowerCase()}`)}</p>`, ' text') : ''}${section(`Also in ${t.name}`, inline(services.filter((x) => x !== s).map((x) => [servicePath(x), x.name])))}${c.towns.length > 1 ? section(`${s.name} elsewhere in ${c.county}`, inline(c.towns.filter((x) => x !== t).map((x) => [`${x.path}${slug(s.name)}/`, x.name]))) : ''}`,
+${price ? `<section><div class="wrap split">${art(s)}<div><h2>${esc(price.heading)}</h2><p>${esc(price.text)}</p><p>${link(s.path, `More about ${s.name.toLowerCase()}`)}</p></div></div></section>` : ''}${section(`Also in ${t.name}`, serviceCards(services.filter((x) => x !== s).map((x) => [servicePath(x), x.name, x])))}${c.towns.length > 1 ? section(`${s.name} elsewhere in ${c.county}`, townList(c.towns.filter((x) => x !== t).map((x) => [`${x.path}${slug(s.name)}/`, x.name]))) : ''}`,
       });
     }
   }
@@ -243,7 +249,7 @@ ${price ? section(price.heading, `<p>${esc(price.text)}</p><p>${link(s.path, `Mo
 page({
   path: '/about/', crumbs: [['About', '/about/']], title: `About ${biz.name} | ${place}`,
   description: `Who ${biz.name} is, what we do in ${biz.areaName}.`,
-  body: `${top([['About', '/about/']], `About ${biz.name}`, `<p>${esc(biz.summary)}</p>`)}<section><div class="wrap text"><h2>What we do</h2>${serviceList}${serving}</div></section>
+  body: `${top([['About', '/about/']], `About ${biz.name}`, `<p>${esc(biz.summary)}</p>`)}<section><div class="wrap"><h2>What we do</h2>${serviceList}${serving}</div></section>
 ${reviews.length ? `<section><div class="wrap text"><h2>How reviews are published</h2><p>${esc(biz.name)} owns and runs this site. Each review shows its date and where it came from, in the customer's own words. ${biz.showsEveryReview ? 'We publish every review we receive, including critical ones.' : 'We show a selection, not every review we have received.'}</p>${biz.profiles.length ? `<p>You can also read our reviews on ${biz.profiles.map((p) => link(p.url, p.name)).join(', ')}.</p>` : ''}</div></section>` : ''}${quote({ path: '/about/' })}`,
 });
 if (biz.leaveReviewUrl) page({

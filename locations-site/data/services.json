@@ -53,7 +53,9 @@
           "4 or more stories"
         ]
       }
-    ]
+    ],
+    "image": "softwash.svg",
+    "imageAlt": "Drawing of a storefront, half cleaned of green staining and half not"
   },
   {
     "name": "Permanent Lighting",
@@ -102,7 +104,9 @@
           "Not sure yet"
         ]
       }
-    ]
+    ],
+    "image": "lighting.svg",
+    "imageAlt": "Drawing of a house at night with warm lights along the roofline"
   },
   {
     "name": "Paver Restoration",
@@ -153,6 +157,8 @@
           "Not sure"
         ]
       }
-    ]
+    ],
+    "image": "pavers.svg",
+    "imageAlt": "Drawing of herringbone pavers, dull and weedy on one side, clean and re-sanded on the other"
   }
 ]
